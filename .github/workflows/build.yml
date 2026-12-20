@@ -1,0 +1,46 @@
+name: Build & Verify FocusSync
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Run enforcement unit tests
+        run: npx tsx --test tests/enforcement.test.ts
+
+      - name: Build production web app
+        run: npm run build
+        env:
+          VITE_BASE_PATH: ./
+
+      - name: Upload built dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: focussync-web-dist
+          path: dist/
+          retention-days: 30
